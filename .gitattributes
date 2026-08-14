@@ -1,0 +1,14 @@
+# 统一换行：入库一律 LF，检出时按平台还原
+* text=auto
+
+*.cs        text diff=csharp
+*.xaml      text
+*.csproj    text
+*.sln       text eol=crlf
+*.cmd       text eol=crlf
+*.md        text
+*.json      text
+
+*.ico       binary
+*.png       binary
+*.ianno     binary

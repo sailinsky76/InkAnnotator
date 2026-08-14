@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    # WPF + net8.0-windows 只能在 Windows runner 上编译
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore InkAnnotator.sln
+
+      - name: Build
+        run: dotnet build InkAnnotator.sln -c Release --no-restore
+
+      - name: Publish (self-contained x64)
+        run: >
+          dotnet publish src/InkAnnotator.App/InkAnnotator.App.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishReadyToRun=true
+          -o publish/ci
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InkAnnotator-win-x64
+          path: publish/ci
+          retention-days: 14

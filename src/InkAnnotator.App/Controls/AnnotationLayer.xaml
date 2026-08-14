@@ -1,0 +1,182 @@
+<UserControl x:Class="InkAnnotator.App.Controls.AnnotationLayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:InkAnnotator.App.Controls"
+             xmlns:cv="clr-namespace:InkAnnotator.App.Converters"
+             xmlns:doc="clr-namespace:InkAnnotator.Core.Documents;assembly=InkAnnotator.Core"
+             IsHitTestVisible="{Binding Host.IsAnnotationLayerActive,
+                                        RelativeSource={RelativeSource Self},
+                                        FallbackValue=False}">
+
+    <UserControl.Resources>
+        <cv:ColorToBrushConverter x:Key="C2B" />
+        <cv:StampGeometryConverter x:Key="StampGeo" />
+        <cv:DivideConverter x:Key="Div" />
+        <cv:BoolToFontWeightConverter x:Key="B2W" />
+
+        <!-- 整块透明、只负责拖动 -->
+        <Style x:Key="MoveThumbStyle" TargetType="Thumb">
+            <Setter Property="Cursor" Value="SizeAll" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 右下角缩放手柄 -->
+        <Style x:Key="ResizeThumbStyle" TargetType="Thumb">
+            <Setter Property="Cursor" Value="SizeNWSE" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Background="Transparent">
+                            <Path Data="M 12,3 L 12,12 L 3,12 Z" Fill="#66000000" Stretch="None" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TinyCloseButton" TargetType="Button">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#33000000" CornerRadius="7">
+                            <Path Data="M 0,0 L 6,6 M 6,0 L 0,6"
+                                  Stroke="White" StrokeThickness="1.4" Stretch="Uniform"
+                                  Margin="4" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#CCD32F2F" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 容器只负责把批注摆到页面坐标上 -->
+        <Style x:Key="AnnotationContainerStyle" TargetType="ContentPresenter">
+            <Setter Property="Canvas.Left" Value="{Binding X}" />
+            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+        </Style>
+
+        <!-- ============ 图章 ============ -->
+        <DataTemplate x:Key="StampTemplate" DataType="{x:Type doc:StampNote}">
+            <Grid x:Name="StampRoot" Width="{Binding Size}" Height="{Binding Size}" Background="Transparent">
+                <!-- 几何统一画在 100×100 盒内，由 Viewbox 整体缩到 Size×Size；
+                     打印和 PDF 导出用同一条 Size/100 规则，三处结果一致。
+
+                     这里不能用 Path + RenderTransform：Path 在 Stretch="None" 下的
+                     DesiredSize 是 100 量级，塞进 Size×Size 的格子会先被 WPF 的布局裁剪
+                     切掉一大块，之后 RenderTransform 才缩放，表现就是"图章显示不全"。
+                     Viewbox 的缩放参与布局，不会触发裁剪。 -->
+                <Viewbox Stretch="Fill" IsHitTestVisible="False">
+                    <Canvas Width="100" Height="100">
+                        <Path Data="{Binding Kind, Converter={StaticResource StampGeo}}"
+                              Fill="{Binding Color, Converter={StaticResource C2B}}"
+                              Stretch="None" />
+                    </Canvas>
+                </Viewbox>
+
+                <Thumb Style="{StaticResource MoveThumbStyle}" Tag="stampMove" ToolTip="拖动可移动图章" />
+
+                <Button x:Name="StampDelete" Style="{StaticResource TinyCloseButton}" Tag="stampDelete"
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,-6,-6,0" Visibility="Collapsed" ToolTip="删除该图章" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="StampRoot" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="StampDelete" Property="Visibility" Value="Visible" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ============ 文字批注框 ============ -->
+        <DataTemplate x:Key="NoteTemplate" DataType="{x:Type doc:TextNote}">
+            <Grid x:Name="NoteRoot" Width="{Binding Width}" Height="{Binding Height}">
+                <Border Background="{Binding Background, Converter={StaticResource C2B}}"
+                        BorderBrush="{Binding BorderColor, Converter={StaticResource C2B}}"
+                        BorderThickness="1" CornerRadius="3" />
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <!-- 18 = TextNote.HeaderHeight，导出/打印按同一数值排版 -->
+                        <RowDefinition Height="18" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Thumb Style="{StaticResource MoveThumbStyle}" Tag="noteMove" ToolTip="拖动可移动批注框" />
+                        <TextBlock Text="批注" FontSize="10" Foreground="#80000000"
+                                   Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                        <Button x:Name="NoteDelete" Style="{StaticResource TinyCloseButton}" Tag="noteDelete"
+                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Margin="0,0,3,0" Visibility="Collapsed" ToolTip="删除该批注框" />
+                    </Grid>
+
+                    <TextBox x:Name="NoteEditor" Grid.Row="1" Tag="noteEditor"
+                             Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="{Binding FontSize}"
+                             FontFamily="{Binding FontFamily}"
+                             FontWeight="{Binding Bold, Converter={StaticResource B2W}}"
+                             Foreground="{Binding Foreground, Converter={StaticResource C2B}}"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             Margin="7,0,7,4"
+                             TextWrapping="Wrap" AcceptsReturn="True" AcceptsTab="False"
+                             VerticalScrollBarVisibility="Auto"
+                             SpellCheck.IsEnabled="False" />
+                </Grid>
+
+                <Thumb Style="{StaticResource ResizeThumbStyle}" Tag="noteResize"
+                       HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                       Margin="0,0,1,1" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="NoteRoot" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="NoteDelete" Property="Visibility" Value="Visible" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Background 由 Host 决定：文字/图章工具下是 Transparent（空白处也能接住点击用于放置），
+         其余工具下是 null（点击直接穿透到底下的 InkCanvas，不影响手写） -->
+    <Grid x:Name="Root"
+          Background="{Binding Host.AnnotationHitBrush,
+                               RelativeSource={RelativeSource AncestorType={x:Type ctl:AnnotationLayer}}}"
+          MouseLeftButtonDown="Root_MouseLeftButtonDown">
+
+        <ItemsControl x:Name="StampHost"
+                      ItemsSource="{Binding Page.Stamps, RelativeSource={RelativeSource AncestorType={x:Type ctl:AnnotationLayer}}}"
+                      ItemTemplate="{StaticResource StampTemplate}"
+                      ItemContainerStyle="{StaticResource AnnotationContainerStyle}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <ItemsControl x:Name="NoteHost"
+                      ItemsSource="{Binding Page.Notes, RelativeSource={RelativeSource AncestorType={x:Type ctl:AnnotationLayer}}}"
+                      ItemTemplate="{StaticResource NoteTemplate}"
+                      ItemContainerStyle="{StaticResource AnnotationContainerStyle}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+    </Grid>
+</UserControl>

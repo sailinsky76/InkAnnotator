@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- Core 需要 System.Windows.Ink.StrokeCollection / BitmapSource，因此启用 WPF 程序集引用 -->
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- Docnet.Core 依赖 64 位原生 pdfium，必须强制 x64 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>InkAnnotator.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- PDF 光栅化渲染（内置 pdfium 原生库） -->
+    <PackageReference Include="Docnet.Core" Version="2.6.0" />
+    <!-- PDF 生成 / 墨迹矢量写回 -->
+    <PackageReference Include="PdfSharp" Version="6.1.1" />
+    <!-- 读取 GBK 等非 Unicode 文本 -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF 项目(UseWPF=true)的隐式 using 会移除 System.IO，
+         以避开 System.IO.Path 与 System.Windows.Shapes.Path 的歧义。
+         Core 层不引用 Shapes，这里显式加回来。 -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

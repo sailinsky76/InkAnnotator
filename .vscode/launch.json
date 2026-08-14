@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "调试 InkAnnotator (WPF)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/InkAnnotator.App/bin/Debug/net8.0-windows/InkAnnotator.App.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/InkAnnotator.App",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": false,
+      "enableStepFiltering": false
+    },
+    {
+      "name": "调试并直接打开某个文件",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/InkAnnotator.App/bin/Debug/net8.0-windows/InkAnnotator.App.exe",
+      "args": ["${input:targetFile}"],
+      "cwd": "${workspaceFolder}/src/InkAnnotator.App",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "附加到进程",
+      "type": "coreclr",
+      "request": "attach"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "targetFile",
+      "type": "promptString",
+      "description": "要打开的文档完整路径",
+      "default": "C:\\temp\\test.docx"
+    }
+  ]
+}

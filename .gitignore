@@ -1,0 +1,27 @@
+# ---- 构建产物 ----
+[Bb]in/
+[Oo]bj/
+publish/
+artifacts/
+*.zip
+
+# ---- IDE / 用户私有配置 ----
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.cache
+
+# ---- 测试与日志 ----
+[Tt]est[Rr]esults/
+*.log
+
+# ---- 系统垃圾文件 ----
+.DS_Store
+Thumbs.db
+
+# ---- 本工程自身的批注文件（可能含用户文档内容，勿入库） ----
+*.ianno
+# 若以后要放示例工程包，用取反规则单独放行，例如：
+# !samples/demo.ianno
